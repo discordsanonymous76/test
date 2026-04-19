@@ -1,0 +1,527 @@
+  
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gel0_NF CHECKER</title>
+
+    <link rel="icon" href="assets/img/scb.png" type="image/png">
+    
+    <!-- CSS Libraries -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/4.1.3/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <style>
+        body {
+            background: #121212;
+            color: #ffffff;
+            font-family: 'Inter', sans-serif;
+            min-height: 100vh;
+        }
+
+        /* Matrix Canvas Background */
+        #matrixCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            display: none; /* Hidden by default */
+        }
+
+        /* App Container */
+        .app-container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding-top: 40px;
+            padding-bottom: 40px;
+        }
+
+        .card {
+            background: rgba(30, 34, 43, 0.85);
+            backdrop-filter: blur(10px);
+            border: 1px solid #2e3440;
+            border-radius: 12px;
+        }
+
+        .btn-sec {
+            background: #232732;
+            border: 1px solid #3e4451;
+            color: #fff;
+        }
+        .btn-sec:hover {
+            background: #3e4451;
+            color: #00ff00;
+        }
+
+        #dropZone {
+            border: 2px dashed #3e4451;
+            transition: all 0.3s;
+        }
+        #dropZone:hover {
+            border-color: #00ff00;
+            background: rgba(0, 255, 0, 0.05);
+        }
+
+        .form-control {
+            background: #0d1117;
+            border: 1px solid #3e4451;
+            color: #00ff00;
+        }
+        .form-control:focus {
+            background: #0d1117;
+            color: #00ff00;
+            border-color: #00ff00;
+            box-shadow: 0 0 10px rgba(0,255,0,0.2);
+        }
+
+        .result-item {
+            background: #0d1117;
+            border: 1px solid #2e3440;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 10px;
+        }
+        .status-badge {
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        .status-success { background: rgba(40, 167, 69, 0.2); color: #28a745; border: 1px solid #28a745; }
+        .status-error { background: rgba(220, 53, 69, 0.2); color: #dc3545; border: 1px solid #dc3545; }
+        .status-warning { background: rgba(255, 193, 7, 0.2); color: #ffc107; border: 1px solid #ffc107; }
+
+        .fade-in { animation: fadeIn 0.5s ease-in; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+
+<body>
+    <canvas id="matrixCanvas"></canvas>
+
+    <div class="app-container px-3">
+        <div class="text-center mb-4">
+            <img src="./assets/img/scb.png" alt="Logo" style="width: 120px; filter: drop-shadow(0 0 10px #00ff00);" onerror="this.src='https://via.placeholder.com/120?text=Logo'">
+            
+            <h2 style="color:#00ff00; text-shadow:0 0 10px #00ff00; font-size:35px; margin-top:15px; font-weight: bold;">
+                <i class="fas fa-satellite-dish"></i> NEFLIX Checker Made By SISID HACKS
+            </h2>
+
+            <div style="font-size:14px; color:#9ca3af; margin-bottom: 5px;">🤖 Connects to Local DB Vault</div>
+            <div id="phTime" style="font-size:12px; color:#9ca3af; font-family:monospace;"></div>
+
+            <button id="themeBtn" class="btn btn-sec btn-sm mt-3"><i class="fas fa-code"></i> Toggle Matrix Theme</button>
+        </div>
+
+        <div class="card p-4 shadow-lg mb-4">
+            <label class="font-weight-bold mb-2 text-white">Bulk Cookie Input</label>
+
+            <div id="dropZone" class="p-4 text-center mb-3" style="border-radius:12px;cursor:pointer;">
+                <i class="fas fa-upload fa-2x mb-2" style="color:#00ff00;"></i>
+                <p class="m-0 text-muted">Drag & Drop Cookie File Here</p>
+                <small class="text-muted">or click to upload (.txt .json .log)</small>
+            </div>
+
+            <input type="file" id="fileUpload" accept=".txt,.json,.log" style="display:none">
+
+            <div class="progress mb-3" style="height:8px;background:#0d1117;">
+                <div id="uploadBar" class="progress-bar bg-success" style="width:0%"></div>
+            </div>
+
+            <textarea id="bulkInput" class="form-control mb-3" rows="6" placeholder="Paste cookies here or drop a file..."></textarea>
+            
+            <div class="row">
+                <div class="col-6">
+                    <button id="startBtn" class="btn btn-sec w-100" onclick="startApiTest()">
+                        <i class="fas fa-play mr-2"></i> START CHECK
+                    </button>
+                </div>
+                <div class="col-6">
+                    <button id="exportLiveBtn" class="btn btn-outline-success w-100">
+                        <i class="fas fa-download mr-2"></i> EXPORT TXT
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card p-4 shadow-lg" id="resultsCard" style="display: none;">
+            <div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2" style="border-color: #3e4451 !important;">
+                <h5 class="text-white font-weight-bold m-0"><i class="fas fa-server mr-2"></i>Processing</h5>
+                <span id="progressText" class="text-success small font-weight-bold">0 / 0 Processed</span>
+            </div>
+            <div class="progress mb-3" style="height:10px;background:#0d1117;">
+                <div id="checkProgressBar" class="progress-bar bg-success progress-bar-striped progress-bar-animated" style="width:0%"></div>
+            </div>
+            <div id="resultsList"></div>
+        </div>
+    </div>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script>
+    // 1. The Smart Parser
+    function parseMixedInput(text) {
+        let extracted = [];
+        let startIndex = 0;
+        
+        while ((startIndex = text.indexOf('[', startIndex)) !== -1) {
+            let endIndex = startIndex;
+            let foundValid = false;
+            while ((endIndex = text.indexOf(']', endIndex + 1)) !== -1) {
+                let potentialJson = text.substring(startIndex, endIndex + 1);
+                try {
+                    let parsed = JSON.parse(potentialJson);
+                    if (Array.isArray(parsed)) {
+                        extracted.push(potentialJson.trim());
+                        text = text.substring(0, startIndex) + " ".repeat(potentialJson.length) + text.substring(endIndex + 1);
+                        foundValid = true;
+                        break;
+                    }
+                } catch (e) {}
+            }
+            if (!foundValid) startIndex++; 
+        }
+        
+        text = text.replace(/\|/g, '\n');
+        let lines = text.split(/\r?\n/);
+        let currentNetscape = [];
+        let seenKeys = new Set(); 
+        
+        lines.forEach(line => {
+            let trimmed = line.trim();
+            if (!trimmed || trimmed === ';') {
+                if (currentNetscape.length > 0) { extracted.push(currentNetscape.join('\n')); currentNetscape = []; seenKeys.clear(); }
+                return;
+            }
+            if (trimmed.endsWith(';')) trimmed = trimmed.slice(0, -1).trim();
+            if (trimmed.includes('.netflix.com') && (trimmed.includes('TRUE') || trimmed.includes('FALSE'))) {
+                let parts = trimmed.split(/\s+/);
+                if (parts.length >= 6) {
+                    let keyName = parts[5];
+                    if (seenKeys.has(keyName)) { extracted.push(currentNetscape.join('\n')); currentNetscape = []; seenKeys.clear(); }
+                    seenKeys.add(keyName);
+                }
+                currentNetscape.push(trimmed);
+            } else if (trimmed.includes('NetflixId=') || trimmed.includes('SecureNetflixId=')) {
+                if (currentNetscape.length > 0) { extracted.push(currentNetscape.join('\n')); currentNetscape = []; seenKeys.clear(); }
+                extracted.push(trimmed);
+            }
+        });
+        if (currentNetscape.length > 0) extracted.push(currentNetscape.join('\n'));
+        return extracted;
+    }
+
+    // 2. Drag and Drop Handlers
+    const dropZone = document.getElementById("dropZone");
+    const fileInput = document.getElementById("fileUpload");
+    const uploadBar = document.getElementById("uploadBar");
+
+    dropZone.addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", handleFile);
+
+    dropZone.addEventListener("dragover", e => {
+        e.preventDefault();
+        dropZone.style.borderColor = "#00ff00";
+    });
+
+    dropZone.addEventListener("dragleave", () => {
+        dropZone.style.borderColor = "#3e4451";
+    });
+
+    dropZone.addEventListener("drop", e => {
+        e.preventDefault();
+        dropZone.style.borderColor = "#3e4451";
+        const file = e.dataTransfer.files[0];
+        if (file) readFile(file);
+    });
+
+    function handleFile(e){
+        const file = e.target.files[0];
+        if (file) readFile(file);
+    }
+
+    function readFile(file){
+        const reader = new FileReader();
+        reader.onprogress = function(e){
+            if(e.lengthComputable){
+                let percent = (e.loaded / e.total) * 100;
+                uploadBar.style.width = percent + "%";
+            }
+        };
+        reader.onload = function(e){
+            document.getElementById("bulkInput").value = e.target.result;
+            uploadBar.style.width = "100%";
+            setTimeout(()=>{ uploadBar.style.width = "0%"; }, 1000);
+        };
+        reader.readAsText(file);
+    }
+
+    // 3. API Execution Logic
+    const sleep = ms => new Promise(r => setTimeout(r, ms));
+    let stopRequested = false;
+
+    async function startApiTest() {
+        const btn = $('#startBtn');
+
+        if (btn.text().includes("STOP")) {
+            stopRequested = true;
+            btn.html('<i class="fas fa-play mr-2"></i> START CHECK').removeClass('btn-danger').addClass('btn-sec');
+            $('#progressText').text("Stopping Vault Sync...");
+            return;
+        }
+
+        stopRequested = false;
+        btn.html('<i class="fas fa-stop mr-2"></i> STOP CHECK').removeClass('btn-sec').addClass('btn-danger');
+
+        const rawText = $('#bulkInput').val().trim();
+        if (!rawText) {
+            alert("Please paste some cookies first!");
+            btn.html('<i class="fas fa-play mr-2"></i> START CHECK').removeClass('btn-danger').addClass('btn-sec');
+            return;
+        }
+
+        const cookies = parseMixedInput(rawText);
+        if (cookies.length === 0) {
+            alert("No valid cookies found to process.");
+            btn.html('<i class="fas fa-play mr-2"></i> START CHECK').removeClass('btn-danger').addClass('btn-sec');
+            return;
+        }
+
+        $('#resultsCard').show();
+        $('#resultsList').empty();
+
+        const apiUrl = window.location.href;
+
+        for (let i = 0; i < cookies.length; i++) {
+            if (stopRequested) {
+                $('#progressText').text(`Sync Stopped at ${i} / ${cookies.length}`);
+                break;
+            }
+
+            $('#progressText').text(`Testing & Saving ${i + 1} of ${cookies.length}...`);
+            let percent = ((i + 1) / cookies.length) * 100;
+            $('#checkProgressBar').css('width', percent + '%');
+
+            try {
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ cookie: cookies[i] })
+                });
+
+                const rawResponseText = await response.text();
+                let data;
+                try { data = JSON.parse(rawResponseText); } catch { throw new Error("Invalid JSON"); }
+
+                let resultHtml = '';
+
+                if (data.status === 'SUCCESS') {
+                    let planStr = data.x_tier || 'Unknown';
+                    let premiumClass = planStr.includes('Premium') ? 'text-success' : 'text-info';
+                    
+                    let directLink = data.x_l1 || '#';
+                    let mobileLink = data.x_l2 || '#';
+                    let tvLink = data.x_l3 || '#';
+
+                    // Using your original layout, but with the SAVED badge
+                    resultHtml = `
+                    <div class="result-item fade-in border-success"
+                        data-cookie='${cookies[i].replace(/'/g,"&apos;")}'
+                        data-email='${data.x_mail || "N/A"}'
+                        data-plan='${planStr}'>
+
+                        <div class="d-flex align-items-center mb-3">
+                            <span class="status-badge status-success mr-3"><i class="fas fa-database mr-1"></i> SAVED</span>
+                            <span class="font-weight-bold" style="color: #a5d6ff; font-size:16px;">
+                                ${data.x_mail || 'N/A'}
+                            </span>
+                        </div>
+
+                        <div class="row small text-muted mb-3" style="line-height:2;">
+                            <div class="col-6">
+                                <span class="${premiumClass} font-weight-bold">${planStr}</span>
+                            </div>
+                            <div class="col-6"><strong>Country:</strong> ${data.x_loc || 'N/A'}</div>
+                            <div class="col-6"><strong>Renewal:</strong> ${data.x_ren || 'N/A'}</div>
+                            <div class="col-6"><strong>Since:</strong> ${data.x_mem || 'N/A'}</div>
+                            <div class="col-6"><strong>Payment:</strong> ${data.x_bil || 'N/A'}</div>
+                            <div class="col-6"><strong>Phone:</strong> ${data.x_tel || 'N/A'}</div>
+                            <div class="col-12"><strong>Profiles:</strong> ${data.x_usr || 'N/A'}</div>
+                        </div>
+
+                        <div class="d-flex justify-content-between pt-2">
+                            <a href="${directLink}" target="_blank" class="btn btn-outline-success btn-sm w-100 mx-1">
+                                <i class="fas fa-desktop"></i> PC
+                            </a>
+                            <a href="${mobileLink}" target="_blank" class="btn btn-outline-info btn-sm w-100 mx-1">
+                                <i class="fas fa-mobile-alt"></i> Mobile
+                            </a>
+                            <a href="${tvLink}" target="_blank" class="btn btn-outline-warning btn-sm w-100 mx-1">
+                                <i class="fas fa-tv"></i> TV
+                            </a>
+                        </div>
+
+                        <button class="btn btn-outline-light btn-sm w-100 mt-3 copy-details"
+                        data-details="
+Email: ${data.x_mail || 'N/A'}
+Plan: ${planStr}
+Country: ${data.x_loc || 'N/A'}
+Renewal: ${data.x_ren || 'N/A'}
+Since: ${data.x_mem || 'N/A'}
+Payment: ${data.x_bil || 'N/A'}
+Phone: ${data.x_tel || 'N/A'}
+Profiles: ${data.x_usr || 'N/A'}
+
+Cookie:
+${cookies[i]}
+                        ">
+                            <i class="fas fa-copy mr-1"></i> Copy Details
+                        </button>
+
+                    </div>`;
+                } else if (data.status === 'ERROR' && response.status === 429) {
+                    resultHtml = `
+                    <div class="result-item d-flex align-items-center fade-in border-warning">
+                        <span class="status-badge status-warning mr-3">RATE LIMITED</span>
+                        <span class="text-muted small">${data.message}</span>
+                    </div>`;
+                } else {
+                    resultHtml = `
+                    <div class="result-item d-flex align-items-center fade-in border-danger">
+                        <span class="status-badge status-error mr-3">DEAD / ERROR</span>
+                        <span class="text-muted small">${data.message || 'Invalid Cookie'}</span>
+                    </div>`;
+                }
+
+                $('#resultsList').append(resultHtml);
+
+            } catch (err) {
+                $('#resultsList').append(`
+                <div class="result-item border-danger">
+                    <span class="status-badge status-error mr-3">SYSTEM ERROR</span>
+                    <span class="text-muted small">Could not connect to API or Database.</span>
+                </div>`);
+            }
+
+            if (i < cookies.length - 1 && !stopRequested) {
+                $('#progressText').text(`Waiting 2s to prevent ban... (${i + 1}/${cookies.length})`);
+                await sleep(2000); // CRITICAL: Do not remove to prevent API rate limiting
+            }
+        }
+
+        btn.html('<i class="fas fa-play mr-2"></i> START CHECK').removeClass('btn-danger').addClass('btn-sec');
+        if (!stopRequested) {
+            $('#progressText').text(`Check Complete! Total of ${cookies.length} checks.`);
+        }
+    }
+
+    // 4. Live TXT Export
+    document.getElementById("exportLiveBtn").addEventListener("click", () => {
+        let liveCookies = [];
+        $('#resultsList .result-item').each(function() {
+            const status = $(this).find('.status-badge').text().trim();
+            if (status.includes("SAVED")) {
+                const cookie = $(this).attr('data-cookie');
+                const email = $(this).attr('data-email');
+                const plan = $(this).attr('data-plan');
+                if(cookie) liveCookies.push(`${email} | ${plan} | ${cookie}`);
+            }
+        });
+
+        if(liveCookies.length === 0){
+            alert("No live cookies to export!");
+            return;
+        }
+
+        const blob = new Blob([liveCookies.join('\n')], {type: "text/plain;charset=utf-8"});
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = "live_netflix_vault.txt";
+        a.click();
+        URL.revokeObjectURL(url);
+    });
+
+    // 5. Clock Update
+    function updatePHTime(){
+        const options = { timeZone: "Asia/Manila", year: "numeric", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" };
+        document.getElementById("phTime").innerHTML = "🇵🇭 PH Time: " + new Date().toLocaleString("en-PH", options);
+    }
+    updatePHTime();
+    setInterval(updatePHTime, 1000);
+
+    // Copy Details Action
+    document.addEventListener("click", function(e){
+        if(e.target.closest(".copy-details")){
+            const btn = e.target.closest(".copy-details");
+            const text = btn.getAttribute("data-details");
+
+            navigator.clipboard.writeText(text).then(()=>{
+                btn.innerHTML = '<i class="fas fa-check"></i> Copied!';
+                setTimeout(()=>{
+                    btn.innerHTML = '<i class="fas fa-copy mr-1"></i> Copy Details';
+                }, 2000);
+            });
+        }
+    });
+
+    // 6. Matrix Theme Controller
+    const canvas = document.getElementById('matrixCanvas');
+    const ctx = canvas.getContext('2d');
+    let matrixActive = false;
+    let matrixInterval;
+
+    function startMatrix() {
+        canvas.style.display = 'block';
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        
+        const letters = '01アァカサタナハマヤラワABCDEFGHIJKLMNOPQRSTUVWXYZ';
+        const fontSize = 14;
+        const columns = canvas.width / fontSize;
+        const drops = Array.from({ length: columns }).fill(1);
+
+        matrixInterval = setInterval(() => {
+            ctx.fillStyle = 'rgba(18, 18, 18, 0.1)'; // Fades out previous frames
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#00ff41'; // Matrix Green
+            ctx.font = fontSize + 'px monospace';
+
+            for (let i = 0; i < drops.length; i++) {
+                const text = letters.charAt(Math.floor(Math.random() * letters.length));
+                ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+                if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) drops[i] = 0;
+                drops[i]++;
+            }
+        }, 35);
+    }
+
+    function stopMatrix() {
+        clearInterval(matrixInterval);
+        canvas.style.display = 'none';
+    }
+
+    document.getElementById('themeBtn').addEventListener('click', function() {
+        matrixActive = !matrixActive;
+        if (matrixActive) {
+            startMatrix();
+            this.innerHTML = '<i class="fas fa-times"></i> Stop Matrix';
+            this.classList.replace('btn-sec', 'btn-outline-success');
+        } else {
+            stopMatrix();
+            this.innerHTML = '<i class="fas fa-code"></i> Toggle Matrix Theme';
+            this.classList.replace('btn-outline-success', 'btn-sec');
+        }
+    });
+
+    window.addEventListener('resize', () => {
+        if(matrixActive) {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+    });
+</script>
+</body>
+</html>
